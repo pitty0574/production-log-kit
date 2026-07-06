@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>生產日報數位化工具包｜稽核資料 30 秒調出，不用買 MES</title>
+<meta name="description" content="用 Google 表單＋手機，把紙本生產日報變成隨時可查的稽核資料庫。IATF 現場工程師實戰打造，中小工廠一天內導入。">
+
+<!-- ═══════════════════════════════════════════════════════
+     【替換 1/3】GA4 追蹤碼：把兩處 G-06L3F7143P 換成你的評估 ID
+     （GA4 後台 → 管理 → 資料串流 → 網站）
+     ═══════════════════════════════════════════════════════ -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-06L3F7143P"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-06L3F7143P');
+</script>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@700;900&family=IBM+Plex+Mono:wght@500;700&display=swap" rel="stylesheet">
+
+<style>
+  :root{
+    --ink:#22252A;        /* 墨黑：內文 */
+    --paper:#F7F6F2;      /* 紙白：底色 */
+    --steel:#1F2A38;      /* 機台烤漆藍：深色區塊 */
+    --steel-2:#2C3B4E;
+    --amber:#FFB000;      /* 工安黃：CTA */
+    --amber-d:#E09A00;
+    --stamp:#C0392B;      /* 檢驗印章紅 */
+    --ok:#2E7D32;         /* 合格綠 */
+    --line:#06C755;       /* LINE 品牌綠 */
+    --rule:#D8D4CB;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  @media (prefers-reduced-motion: reduce){ html{scroll-behavior:auto;} *{animation:none!important;transition:none!important;} }
+  body{
+    font-family:'Noto Sans TC',sans-serif;
+    background:var(--paper); color:var(--ink);
+    line-height:1.75; font-size:16px;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:680px;margin:0 auto;padding:0 20px;}
+  section{padding:56px 0;}
+
+  /* ── 表頭列：模仿現場文件的文件編號列 ── */
+  .doc-bar{
+    background:var(--steel);color:#9FB0C3;
+    font-family:'IBM Plex Mono',monospace;font-size:12px;
+    padding:8px 20px;display:flex;justify-content:space-between;letter-spacing:.05em;
+  }
+
+  /* ── Hero ── */
+  .hero{background:var(--steel);color:#fff;padding:64px 0 72px;position:relative;overflow:hidden;}
+  .hero .eyebrow{
+    display:inline-block;font-family:'IBM Plex Mono',monospace;font-size:12px;
+    color:var(--amber);border:1px solid var(--amber);
+    padding:3px 10px;letter-spacing:.15em;margin-bottom:20px;
+  }
+  .hero h1{
+    font-family:'Noto Serif TC',serif;font-weight:900;
+    font-size:clamp(28px,7vw,42px);line-height:1.35;margin-bottom:18px;
+  }
+  .hero h1 em{font-style:normal;color:var(--amber);}
+  .hero .sub{color:#C4CFDC;font-size:17px;margin-bottom:32px;max-width:34em;}
+  .hero .sub strong{color:#fff;}
+
+  /* CTA 按鈕 */
+  .btn-buy{
+    display:inline-block;background:var(--amber);color:var(--steel);
+    font-weight:900;font-size:18px;letter-spacing:.05em;
+    padding:16px 36px;border:none;cursor:pointer;
+    box-shadow:0 4px 0 var(--amber-d);
+    transition:transform .1s, box-shadow .1s;
+  }
+  .btn-buy:active{transform:translateY(3px);box-shadow:0 1px 0 var(--amber-d);}
+  .btn-buy:focus-visible{outline:3px solid #fff;outline-offset:3px;}
+  .btn-note{font-family:'IBM Plex Mono',monospace;font-size:12px;color:#8FA1B5;margin-top:12px;}
+
+  /* ── 區塊標題 ── */
+  .sec-label{
+    font-family:'IBM Plex Mono',monospace;font-size:12px;letter-spacing:.2em;
+    color:var(--stamp);margin-bottom:8px;
+  }
+  h2{
+    font-family:'Noto Serif TC',serif;font-weight:900;
+    font-size:clamp(22px,5.5vw,30px);line-height:1.4;margin-bottom:24px;
+  }
+
+  /* ── 痛點：異常記錄表樣式 ── */
+  .defect-log{border:2px solid var(--ink);background:#fff;}
+  .defect-log .log-head{
+    background:var(--ink);color:#fff;padding:8px 16px;
+    font-family:'IBM Plex Mono',monospace;font-size:13px;letter-spacing:.1em;
+    display:flex;justify-content:space-between;
+  }
+  .defect-log ul{list-style:none;}
+  .defect-log li{
+    padding:14px 16px;border-bottom:1px solid var(--rule);
+    display:flex;gap:12px;align-items:baseline;font-size:15px;
+  }
+  .defect-log li:last-child{border-bottom:none;}
+  .defect-log .code{
+    font-family:'IBM Plex Mono',monospace;font-size:12px;
+    color:var(--stamp);font-weight:700;flex-shrink:0;
+  }
+
+  /* ── 三步驟 ── */
+  .steps{display:flex;flex-direction:column;gap:0;}
+  .step{
+    display:flex;gap:18px;padding:22px 0;border-bottom:1px dashed var(--rule);
+  }
+  .step:last-child{border-bottom:none;}
+  .step .no{
+    font-family:'IBM Plex Mono',monospace;font-weight:700;font-size:14px;
+    color:#fff;background:var(--steel);width:44px;height:44px;flex-shrink:0;
+    display:flex;align-items:center;justify-content:center;
+  }
+  .step h3{font-size:17px;font-weight:700;margin-bottom:4px;}
+  .step p{font-size:15px;color:#4A4E55;}
+
+  /* ── Demo 截圖佔位框 ── */
+  .shot{
+    border:2px dashed var(--stamp);background:#fff;
+    min-height:200px;display:flex;flex-direction:column;
+    align-items:center;justify-content:center;text-align:center;
+    padding:24px;margin-bottom:16px;color:var(--stamp);
+    font-size:14px;line-height:1.6;
+  }
+  .shot b{font-size:15px;}
+  .shot img{max-width:100%;height:auto;display:block;}
+  figcaption{font-size:13px;color:#6B7078;margin:-8px 0 20px;text-align:center;}
+
+  /* ── 適用/不適用 ── */
+  .fit-grid{display:grid;grid-template-columns:1fr;gap:16px;}
+  @media(min-width:560px){.fit-grid{grid-template-columns:1fr 1fr;}}
+  .fit-card{background:#fff;border:1px solid var(--rule);padding:20px;}
+  .fit-card h3{font-size:15px;font-weight:700;margin-bottom:12px;display:flex;align-items:center;gap:8px;}
+  .fit-card.yes h3{color:var(--ok);}
+  .fit-card.no h3{color:#8A5A00;}
+  .fit-card ul{list-style:none;font-size:14.5px;}
+  .fit-card li{padding:5px 0 5px 1.4em;position:relative;}
+  .fit-card.yes li::before{content:"✓";position:absolute;left:0;color:var(--ok);font-weight:700;}
+  .fit-card.no li::before{content:"—";position:absolute;left:0;color:#8A5A00;font-weight:700;}
+
+  /* ── 價格卡＋印章（本頁的簽名元素） ── */
+  .price-sec{background:var(--steel);color:#fff;}
+  .price-card{
+    background:#fff;color:var(--ink);border:2px solid var(--ink);
+    padding:36px 28px;position:relative;
+  }
+  .price-card .tier{font-family:'IBM Plex Mono',monospace;font-size:12px;letter-spacing:.2em;color:#6B7078;margin-bottom:6px;}
+  .price-card .name{font-family:'Noto Serif TC',serif;font-weight:900;font-size:22px;margin-bottom:18px;}
+  .price-row{display:flex;align-items:baseline;gap:12px;margin-bottom:6px;}
+  .price-old{font-family:'IBM Plex Mono',monospace;color:#9AA0A8;text-decoration:line-through;font-size:17px;}
+  .price-now{font-family:'IBM Plex Mono',monospace;font-weight:700;font-size:40px;color:var(--stamp);}
+  .price-note{font-size:13px;color:#6B7078;margin-bottom:22px;}
+  .price-card ul{list-style:none;margin-bottom:28px;font-size:15px;}
+  .price-card li{padding:7px 0 7px 1.5em;position:relative;border-bottom:1px dotted var(--rule);}
+  .price-card li::before{content:"✓";position:absolute;left:0;color:var(--ok);font-weight:900;}
+  /* 檢驗印章 */
+  .stamp{
+    position:absolute;top:18px;right:16px;
+    width:88px;height:88px;border:3px solid var(--stamp);border-radius:50%;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    color:var(--stamp);transform:rotate(-12deg);opacity:.9;
+    font-weight:900;line-height:1.2;pointer-events:none;
+    mix-blend-mode:multiply;
+  }
+  .stamp .s1{font-size:15px;letter-spacing:.1em;}
+  .stamp .s2{font-family:'IBM Plex Mono',monospace;font-size:10px;margin-top:2px;}
+
+  /* ── FAQ ── */
+  details{background:#fff;border:1px solid var(--rule);margin-bottom:10px;}
+  summary{
+    padding:16px;font-weight:700;font-size:15px;cursor:pointer;list-style:none;
+    display:flex;justify-content:space-between;align-items:center;gap:12px;
+  }
+  summary::after{content:"＋";font-weight:400;color:var(--stamp);flex-shrink:0;}
+  details[open] summary::after{content:"－";}
+  details .a{padding:0 16px 16px;font-size:14.5px;color:#4A4E55;}
+
+  /* ── Footer ── */
+  footer{background:var(--steel);color:#8FA1B5;padding:28px 0;font-size:12.5px;text-align:center;}
+  footer .mono{font-family:'IBM Plex Mono',monospace;}
+
+  /* ── 假門彈窗 ── */
+  .modal-mask{
+    position:fixed;inset:0;background:rgba(31,42,56,.85);
+    display:none;align-items:center;justify-content:center;z-index:100;padding:20px;
+  }
+  .modal-mask.show{display:flex;}
+  .modal{
+    background:#fff;max-width:420px;width:100%;padding:36px 28px;
+    text-align:center;border-top:6px solid var(--amber);position:relative;
+  }
+  .modal h3{font-family:'Noto Serif TC',serif;font-weight:900;font-size:21px;margin-bottom:12px;}
+  .modal p{font-size:15px;color:#4A4E55;margin-bottom:24px;}
+  .modal .quota{
+    font-family:'IBM Plex Mono',monospace;font-size:13px;color:var(--stamp);
+    border:1px dashed var(--stamp);display:inline-block;padding:4px 12px;margin-bottom:20px;
+  }
+  .btn-line{
+    display:block;background:var(--line);color:#fff;font-weight:900;font-size:17px;
+    padding:15px;text-decoration:none;margin-bottom:12px;
+  }
+  .btn-line:focus-visible{outline:3px solid var(--steel);outline-offset:2px;}
+  .modal .close{
+    position:absolute;top:10px;right:14px;background:none;border:none;
+    font-size:22px;color:#9AA0A8;cursor:pointer;line-height:1;padding:6px;
+  }
+  .modal .later{background:none;border:none;font-size:13px;color:#9AA0A8;cursor:pointer;text-decoration:underline;}
+
+  /* 行動裝置底部固定 CTA */
+  .sticky-cta{
+    position:fixed;bottom:0;left:0;right:0;z-index:50;
+    background:var(--steel);padding:10px 16px;
+    display:flex;align-items:center;justify-content:space-between;gap:12px;
+    transform:translateY(110%);transition:transform .25s;
+  }
+  .sticky-cta.show{transform:translateY(0);}
+  .sticky-cta .p{color:#fff;font-family:'IBM Plex Mono',monospace;font-weight:700;font-size:15px;}
+  .sticky-cta .p small{display:block;font-size:10px;color:#8FA1B5;font-weight:400;}
+  .sticky-cta .btn-buy{font-size:15px;padding:11px 22px;flex-shrink:0;}
+</style>
+</head>
+<body>
+
+<div class="doc-bar"><span>DOC NO. QD-2026-001</span><span>塗裝現場實戰版</span></div>
+
+<!-- ════════ HERO ════════ -->
+<header class="hero">
+  <div class="wrap">
+    <span class="eyebrow">中小工廠・免 MES 方案</span>
+    <h1>稽核前一晚，<br>還在翻整箱的紙本日報？<br><em>30 秒</em>，任何一天的紀錄直接調出。</h1>
+    <p class="sub">用 <strong>Google 表單＋現場人員的手機</strong>，把生產日報變成隨時能查、能匯出的稽核資料庫。不裝軟體、不買伺服器，<strong>一天內</strong>就能上線。</p>
+    <button class="btn-buy" data-fake-door>取得工具包・早鳥 NT$4,980</button>
+    <p class="btn-note">首批限量 10 套｜IATF 16949 現場工程師打造</p>
+  </div>
+</header>
+
+<!-- ════════ 痛點 ════════ -->
+<section>
+  <div class="wrap">
+    <p class="sec-label">■ 現況盤點</p>
+    <h2>這些情況，你的廠中了幾項？</h2>
+    <div class="defect-log">
+      <div class="log-head"><span>異常記錄表</span><span>QA DEPT.</span></div>
+      <ul>
+        <li><span class="code">NG-01</span><span>客戶稽核要調三個月前某天的紀錄，翻檔案夾翻了半小時還缺一張。</span></li>
+        <li><span class="code">NG-02</span><span>日報靠現場手寫，字跡潦草、漏填，月底彙整 Excel 要花整整兩天。</span></li>
+        <li><span class="code">NG-03</span><span>問了 MES 報價，一套幾十萬起跳，老闆直接搖頭。</span></li>
+        <li><span class="code">NG-04</span><span>生產數據都有記，但要看趨勢、算達成率，永遠是「下次再說」。</span></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ════════ 解法三步驟 ════════ -->
+<section style="background:#fff;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);">
+  <div class="wrap">
+    <p class="sec-label">■ 作業流程</p>
+    <h2>導入後，日報只剩三個動作</h2>
+    <div class="steps">
+      <div class="step">
+        <span class="no">01</span>
+        <div><h3>現場用手機填表單</h3><p>作業員掃 QR Code，30 秒填完當班產量與異常。欄位照你的產線客製，不會多也不會少。</p></div>
+      </div>
+      <div class="step">
+        <span class="no">02</span>
+        <div><h3>資料自動彙整成儀表板</h3><p>填完即時進 Google 試算表，達成率、不良率、趨勢圖自動更新，主管手機直接看。</p></div>
+      </div>
+      <div class="step">
+        <span class="no">03</span>
+        <div><h3>稽核時一鍵調出</h3><p>選日期範圍、按匯出，紀錄直接變成可交付的報表。稽核員要什麼，當場給什麼。</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ════════ Demo 截圖 ════════ -->
+<section>
+  <div class="wrap">
+    <p class="sec-label">■ 實際畫面</p>
+    <h2>不是概念圖，是每天在跑的系統</h2>
+
+    <!-- ═══════════════════════════════════════════════════
+         【替換 2/3】以下三個虛線框換成你的假資料 demo 截圖：
+         <img src="img/demo1.png" alt="..."> 並刪除框內文字。
+         注意：截圖一律使用虛構資料重建，不可出現公司真實數據。
+         ═══════════════════════════════════════════════════ -->
+    <figure>
+      <svg viewBox="0 0 400 500" xmlns="http://www.w3.org/2000/svg" style="width:100%;max-width:340px;display:block;margin:0 auto 16px;background:#fff;border:1px solid #D8D4CB;">
+        <rect width="400" height="500" fill="#F7F6F2"/>
+        <rect width="400" height="56" fill="#1F2A38"/>
+        <text x="20" y="35" font-family="Arial" font-size="18" fill="#fff" font-weight="700">生產日報填寫</text>
+        <rect x="20" y="76" width="360" height="1" fill="#D8D4CB"/>
+        <text x="20" y="106" font-family="Arial" font-size="12" fill="#6B7078">班別</text>
+        <rect x="20" y="114" width="360" height="40" fill="#fff" stroke="#D8D4CB"/>
+        <text x="32" y="139" font-family="Arial" font-size="14" fill="#22252A">A班</text>
+        <text x="20" y="176" font-family="Arial" font-size="12" fill="#6B7078">產線</text>
+        <rect x="20" y="184" width="360" height="40" fill="#fff" stroke="#D8D4CB"/>
+        <text x="32" y="209" font-family="Arial" font-size="14" fill="#22252A">噴塗一線</text>
+        <text x="20" y="246" font-family="Arial" font-size="12" fill="#6B7078">生產數量</text>
+        <rect x="20" y="254" width="170" height="40" fill="#fff" stroke="#D8D4CB"/>
+        <text x="32" y="279" font-family="Arial" font-size="14" fill="#22252A">312</text>
+        <text x="210" y="246" font-family="Arial" font-size="12" fill="#6B7078">不良數</text>
+        <rect x="210" y="254" width="170" height="40" fill="#fff" stroke="#D8D4CB"/>
+        <text x="222" y="279" font-family="Arial" font-size="14" fill="#22252A">7</text>
+        <text x="20" y="316" font-family="Arial" font-size="12" fill="#6B7078">異常說明（選填）</text>
+        <rect x="20" y="324" width="360" height="70" fill="#fff" stroke="#D8D4CB"/>
+        <text x="32" y="346" font-family="Arial" font-size="13" fill="#9AA0A8">色差2件、刮傷1件...</text>
+        <rect x="20" y="420" width="360" height="52" fill="#FFB000"/>
+        <text x="200" y="452" font-family="Arial" font-size="16" font-weight="700" fill="#1F2A38" text-anchor="middle">送出日報</text>
+      </svg>
+      <figcaption>▲ 現場人員實際填寫畫面</figcaption>
+    </figure>
+    <figure>
+      <svg viewBox="0 0 600 420" xmlns="http://www.w3.org/2000/svg" style="width:100%;display:block;margin:0 auto 16px;background:#fff;border:1px solid #D8D4CB;">
+        <rect width="600" height="420" fill="#F7F6F2"/>
+        <rect width="600" height="50" fill="#1F2A38"/>
+        <text x="20" y="32" font-family="Arial" font-size="16" fill="#fff" font-weight="700">品質儀表板・7月週報（示意數據）</text>
+        <rect x="20" y="70" width="175" height="90" fill="#fff" stroke="#D8D4CB"/>
+        <text x="35" y="95" font-family="Arial" font-size="11" fill="#6B7078">達成率</text>
+        <text x="35" y="135" font-family="Arial" font-size="30" font-weight="700" fill="#2E7D32">96.4%</text>
+        <rect x="212" y="70" width="175" height="90" fill="#fff" stroke="#D8D4CB"/>
+        <text x="227" y="95" font-family="Arial" font-size="11" fill="#6B7078">不良率</text>
+        <text x="227" y="135" font-family="Arial" font-size="30" font-weight="700" fill="#C0392B">2.1%</text>
+        <rect x="404" y="70" width="175" height="90" fill="#fff" stroke="#D8D4CB"/>
+        <text x="419" y="95" font-family="Arial" font-size="11" fill="#6B7078">當週件數</text>
+        <text x="419" y="135" font-family="Arial" font-size="30" font-weight="700" fill="#22252A">2,180</text>
+        <rect x="20" y="180" width="559" height="220" fill="#fff" stroke="#D8D4CB"/>
+        <text x="36" y="204" font-family="Arial" font-size="12" fill="#6B7078" font-weight="700">不良率趨勢（近8週，%）</text>
+        <polyline points="50,340 110,320 170,300 230,330 290,290 350,270 410,285 470,255 530,265" fill="none" stroke="#FFB000" stroke-width="3"/>
+        <circle cx="530" cy="265" r="5" fill="#C0392B"/>
+        <line x1="50" y1="370" x2="560" y2="370" stroke="#D8D4CB"/>
+        <text x="45" y="390" font-family="Arial" font-size="10" fill="#9AA0A8">W1</text>
+        <text x="290" y="390" font-family="Arial" font-size="10" fill="#9AA0A8">W5</text>
+        <text x="525" y="390" font-family="Arial" font-size="10" fill="#9AA0A8">W8</text>
+      </svg>
+      <figcaption>▲ 主管端儀表板（手機可看）</figcaption>
+    </figure>
+    <figure>
+      <svg viewBox="0 0 600 380" xmlns="http://www.w3.org/2000/svg" style="width:100%;display:block;margin:0 auto 16px;background:#fff;border:1px solid #D8D4CB;">
+        <rect width="600" height="380" fill="#F7F6F2"/>
+        <rect width="600" height="50" fill="#1F2A38"/>
+        <text x="20" y="32" font-family="Arial" font-size="16" fill="#fff" font-weight="700">稽核資料匯出</text>
+        <text x="20" y="86" font-family="Arial" font-size="12" fill="#6B7078">日期區間</text>
+        <rect x="20" y="94" width="180" height="36" fill="#fff" stroke="#D8D4CB"/>
+        <text x="32" y="117" font-family="Arial" font-size="13" fill="#22252A">2026-04-01</text>
+        <text x="210" y="117" font-family="Arial" font-size="13" fill="#6B7078">～</text>
+        <rect x="230" y="94" width="180" height="36" fill="#fff" stroke="#D8D4CB"/>
+        <text x="242" y="117" font-family="Arial" font-size="13" fill="#22252A">2026-06-30</text>
+        <rect x="430" y="94" width="150" height="36" fill="#FFB000"/>
+        <text x="505" y="117" font-family="Arial" font-size="13" font-weight="700" fill="#1F2A38" text-anchor="middle">匯出 PDF</text>
+        <rect x="20" y="150" width="560" height="1" fill="#D8D4CB"/>
+        <text x="20" y="176" font-family="Arial" font-size="11" fill="#6B7078" font-weight="700">日期</text>
+        <text x="140" y="176" font-family="Arial" font-size="11" fill="#6B7078" font-weight="700">班別</text>
+        <text x="240" y="176" font-family="Arial" font-size="11" fill="#6B7078" font-weight="700">產量</text>
+        <text x="340" y="176" font-family="Arial" font-size="11" fill="#6B7078" font-weight="700">不良</text>
+        <text x="440" y="176" font-family="Arial" font-size="11" fill="#6B7078" font-weight="700">不良率</text>
+        <g font-family="Arial" font-size="12" fill="#22252A">
+          <text x="20" y="204">04-28</text><text x="140" y="204">A班</text><text x="240" y="204">305</text><text x="340" y="204">6</text><text x="440" y="204">1.97%</text>
+          <text x="20" y="230">04-29</text><text x="140" y="230">B班</text><text x="240" y="230">298</text><text x="340" y="230">9</text><text x="440" y="230">3.02%</text>
+          <text x="20" y="256">04-30</text><text x="140" y="256">A班</text><text x="240" y="256">312</text><text x="340" y="256">4</text><text x="440" y="256">1.28%</text>
+          <text x="20" y="282">05-01</text><text x="140" y="282">B班</text><text x="240" y="282">288</text><text x="340" y="282">7</text><text x="440" y="282">2.43%</text>
+        </g>
+        <line x1="20" y1="190" x2="580" y2="190" stroke="#EFECE4"/>
+        <line x1="20" y1="216" x2="580" y2="216" stroke="#EFECE4"/>
+        <line x1="20" y1="242" x2="580" y2="242" stroke="#EFECE4"/>
+        <line x1="20" y1="268" x2="580" y2="268" stroke="#EFECE4"/>
+        <text x="20" y="330" font-family="Arial" font-size="11" fill="#9AA0A8">（示意資料，實際匯出含完整當月紀錄）</text>
+      </svg>
+      <figcaption>▲ 稽核資料一鍵匯出</figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- ════════ 適用對象 ════════ -->
+<section style="background:#fff;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);">
+  <div class="wrap">
+    <p class="sec-label">■ 適用判定</p>
+    <h2>先講清楚：這套適合誰、不適合誰</h2>
+    <div class="fit-grid">
+      <div class="fit-card yes">
+        <h3>適合</h3>
+        <ul>
+          <li>50–300 人、還在用紙本＋Excel 的工廠</li>
+          <li>有 ISO/IATF 稽核壓力的品保、廠務</li>
+          <li>想數位化但 MES 預算下不來</li>
+          <li>現場人員有智慧型手機</li>
+        </ul>
+      </div>
+      <div class="fit-card no">
+        <h3>不適合</h3>
+        <ul>
+          <li>已導入 MES/ERP 且運作正常</li>
+          <li>需要機台自動拋轉數據（本套為人工填報）</li>
+          <li>廠內禁用手機且無平板替代</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ════════ 價格 ════════ -->
+<section class="price-sec" id="price">
+  <div class="wrap">
+    <p class="sec-label" style="color:var(--amber);">■ 取得方式</p>
+    <h2 style="color:#fff;">早鳥方案，含教學帶你上線</h2>
+    <div class="price-card">
+      <div class="stamp"><span class="s1">限量</span><span class="s2">FIRST 10</span></div>
+      <p class="tier">STARTER KIT</p>
+      <p class="name">生產日報數位化工具包</p>
+      <div class="price-row">
+        <span class="price-old">NT$8,800</span>
+        <span class="price-now">NT$4,980</span>
+      </div>
+      <p class="price-note">首批 10 套早鳥價・一次買斷，非訂閱制</p>
+      <ul>
+        <li>日報表單＋儀表板完整模板（Google 試算表）</li>
+        <li>逐步設定教學影片，照做一天內上線</li>
+        <li>欄位客製指南：照自己產線改，不用會寫程式</li>
+        <li>稽核匯出功能（日期區間、報表格式）</li>
+        <li>30 天 LINE 問答支援</li>
+      </ul>
+      <button class="btn-buy" data-fake-door style="width:100%;">立即取得早鳥名額</button>
+    </div>
+  </div>
+</section>
+
+<!-- ════════ FAQ ════════ -->
+<section>
+  <div class="wrap">
+    <p class="sec-label">■ 常見問題</p>
+    <h2>採購前你大概會想問</h2>
+    <details>
+      <summary>我們不會寫程式，真的架得起來嗎？</summary>
+      <div class="a">可以。整套建立在 Google 表單和試算表上，教學影片一步一步帶，會用 Excel 就會用。真的卡住，30 天內 LINE 直接問。</div>
+    </details>
+    <details>
+      <summary>資料放 Google 安全嗎？老闆會問。</summary>
+      <div class="a">資料存在你們自己的 Google 帳號雲端，權限自己控管，我們不經手也看不到任何數據。比紙本放檔案室更不容易遺失或外流。</div>
+    </details>
+    <details>
+      <summary>跟 MES 差在哪？</summary>
+      <div class="a">MES 能接機台、管排程，但一套數十萬起跳、導入以月計。這套解決的是最痛的一段：日報收集與稽核調閱，成本不到 MES 的百分之一，一天上線。之後真要上 MES，累積的數據習慣也直接沿用。</div>
+    </details>
+    <details>
+      <summary>買了發現不合用怎麼辦？</summary>
+      <div class="a">收到後 7 天內，模板不符合說明頁描述可全額退費。欄位不合產線的部分，30 天支援期內會協助你調整。</div>
+    </details>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <p>塗裝現場工程師實戰打造｜聯絡：LINE 官方帳號</p>
+    <p class="mono" style="margin-top:6px;">© 2026 生產日報數位化工具包</p>
+  </div>
+</footer>
+
+<!-- ════════ 底部固定 CTA（滑過 Hero 後出現） ════════ -->
+<div class="sticky-cta" id="stickyCta">
+  <div class="p">NT$4,980<small>早鳥・限量 10 套</small></div>
+  <button class="btn-buy" data-fake-door>取得名額</button>
+</div>
+
+<!-- ════════ 假門彈窗 ════════ -->
+<div class="modal-mask" id="modalMask" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+  <div class="modal">
+    <button class="close" id="modalClose" aria-label="關閉">×</button>
+    <h3 id="modalTitle">首批名額準備中</h3>
+    <p class="quota">EARLY BIRD／10 名</p>
+    <p>工具包正在做最後整備。<br>加入 LINE 官方帳號，開放時第一個通知你，並保留 NT$4,980 早鳥價。</p>
+    <!-- ═══════════════════════════════════════════════════
+         【替換 3/3】把 href 換成你的 LINE 官方帳號加好友連結
+         （LINE OA 後台 → 增加好友工具 → 網址）
+         ═══════════════════════════════════════════════════ -->
+    <a class="btn-line" id="lineBtn" href="https://lin.ee/zwRzxhW" target="_blank" rel="noopener">加 LINE 保留早鳥價</a>
+    <button class="later" id="modalLater">先不用，我再看看</button>
+  </div>
+</div>
+
+<script>
+  // ── 假門事件追蹤 ──
+  // GA4 事件三個：fake_door_click（點購買）→ line_click（點加LINE）→ fake_door_dismiss（關閉彈窗）
+  // 判定用的核心指標是 fake_door_click / 訪客數，以及 line_click 絕對數
+  var mask = document.getElementById('modalMask');
+
+  document.querySelectorAll('[data-fake-door]').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      if (typeof gtag === 'function') gtag('event', 'fake_door_click', { location: btn.closest('section, header, .sticky-cta') ? (btn.closest('.sticky-cta') ? 'sticky' : btn.closest('#price') ? 'price' : 'hero') : 'other' });
+      mask.classList.add('show');
+      document.body.style.overflow = 'hidden';
+    });
+  });
+
+  document.getElementById('lineBtn').addEventListener('click', function(){
+    if (typeof gtag === 'function') gtag('event', 'line_click');
+  });
+
+  function closeModal(){
+    if (typeof gtag === 'function') gtag('event', 'fake_door_dismiss');
+    mask.classList.remove('show');
+    document.body.style.overflow = '';
+  }
+  document.getElementById('modalClose').addEventListener('click', closeModal);
+  document.getElementById('modalLater').addEventListener('click', closeModal);
+  mask.addEventListener('click', function(e){ if (e.target === mask) closeModal(); });
+  document.addEventListener('keydown', function(e){ if (e.key === 'Escape' && mask.classList.contains('show')) closeModal(); });
+
+  // ── 底部固定 CTA：滑過 Hero 才出現 ──
+  var hero = document.querySelector('.hero');
+  var sticky = document.getElementById('stickyCta');
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver(function(entries){
+      sticky.classList.toggle('show', !entries[0].isIntersecting);
+    }, { threshold: 0 }).observe(hero);
+  }
+</script>
+</body>
+</html>
